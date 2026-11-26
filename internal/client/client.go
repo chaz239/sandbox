@@ -263,6 +263,18 @@ func (c *Client) Hibernate(ctx context.Context, id string) (registry.Sandbox, er
 	return sb, nil
 }
 
+// Fork live-forks a running sandbox: the parent is paused only long enough to
+// snapshot it, and the returned child is an independent sandbox restored from
+// that snapshot with its own tap, IP and rootfs.
+func (c *Client) Fork(ctx context.Context, id, name string) (registry.Sandbox, error) {
+	var sb registry.Sandbox
+	body := map[string]string{"name": name}
+	if err := c.do(ctx, "POST", "/sandboxes/"+id+"/fork", body, &sb); err != nil {
+		return registry.Sandbox{}, err
+	}
+	return sb, nil
+}
+
 // Adopt asks this host to reconstruct a hibernated sandbox from the snapshot
 // bucket and wake it locally under a fresh identity (roadmap B4 cross-host wake).
 // Gateway-internal: dispatched on a route miss (owner host gone) or a drain. A

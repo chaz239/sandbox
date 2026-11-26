@@ -260,6 +260,7 @@ func (s *Server) snapshotSandboxWithRole(ctx context.Context, id string, golden 
 		return registry.Snapshot{}, 500, fmt.Errorf("freeze rootfs: %w", err)
 	}
 	resume()
+	pausedFor := time.Since(t0)
 	// A clone of a user snapshot dirties pages relative to that user's
 	// cumulative delta, not directly relative to the golden. Compose the two
 	// sparse layers after resuming the guest so this host-side work does not
@@ -270,7 +271,8 @@ func (s *Server) snapshotSandboxWithRole(ctx context.Context, id string, golden 
 			return registry.Snapshot{}, 500, fmt.Errorf("flatten snapshot diff: %w", err)
 		}
 	}
-	fmt.Fprintf(os.Stderr, "[%s] snapshot %s written in %s\n", id, snapID, time.Since(t0).Round(time.Millisecond))
+	fmt.Fprintf(os.Stderr, "[%s] snapshot %s written in %s (paused %s)\n", id, snapID,
+		time.Since(t0).Round(time.Millisecond), pausedFor.Round(time.Millisecond))
 
 	// Stamp the base rootfs so a rebuilt base (e.g. install-agent) invalidates
 	// a golden snapshot on the next startup.

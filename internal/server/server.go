@@ -579,6 +579,7 @@ func (s *Server) Serve(ctx context.Context) error {
 	mux.HandleFunc("GET /sandboxes/{id}/dir", s.handleAgentProxy("dir"))
 	mux.HandleFunc("GET /sandboxes/{id}/shell", s.handleShellProxy())
 	mux.HandleFunc("POST /sandboxes/{id}/snapshot", s.handleSnapshot)
+	mux.HandleFunc("POST /sandboxes/{id}/fork", s.handleFork)
 	mux.HandleFunc("POST /sandboxes/{id}/hibernate", s.handleHibernate)
 	mux.HandleFunc("POST /sandboxes/{id}/resume", s.handleResume)
 	mux.HandleFunc("PATCH /sandboxes/{id}/public-fields", s.handlePublicFields)

@@ -1994,6 +1994,26 @@ func (g *Gateway) buildHostProxy(hostID, addr, token string) *httputil.ReversePr
 				g.mu.Unlock()
 			}
 			return replaceJSONBody(resp, sn)
+		case req.Method == http.MethodPost && strings.HasSuffix(req.URL.Path, "/fork"):
+			// The child lands on the parent's host; route it now rather than
+			// waiting up to one heartbeat for its id to be reported.
+			if resp.StatusCode != http.StatusCreated {
+				return nil
+			}
+			var sb registry.Sandbox
+			if err := json.NewDecoder(resp.Body).Decode(&sb); err != nil {
+				return err
+			}
+			resp.Body.Close()
+			if sb.ID != "" {
+				g.mu.Lock()
+				g.route[sb.ID] = hostID
+				g.pinRouteLocked(sb.ID)
+				g.mu.Unlock()
+				g.notFound.drop(sb.ID)
+			}
+			sb.HostAddr = hostOnly(addr)
+			return replaceJSONBody(resp, sb)
 		case req.Method == http.MethodDelete && isPlainSandboxGet(req.URL.Path):
 			// A confirmed destroy retires the route immediately, pin included.
 			// Otherwise the create-time pin (see Gateway.routePin) would keep
