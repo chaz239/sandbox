@@ -16,7 +16,7 @@ import (
 	"github.com/ayush6624/sandbox/internal/registry"
 )
 
-//go:embed landing/index.html landing/landing.js
+//go:embed landing/index.html landing/landing.js landing/favicon.svg
 var landingFS embed.FS
 
 const landingCSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
@@ -28,7 +28,7 @@ const landingCSP = "default-src 'none'; script-src 'self'; style-src 'self' 'uns
 func isPublicRoute(r *http.Request) bool {
 	get := r.Method == http.MethodGet || r.Method == http.MethodHead
 	switch r.URL.Path {
-	case "/", "/assets/landing.js", "/public/stats", "/dashboard", "/dashboard/app.js":
+	case "/", "/assets/landing.js", "/favicon.svg", "/public/stats", "/dashboard", "/dashboard/app.js":
 		return get
 	case "/waitlist":
 		return r.Method == http.MethodPost
@@ -38,6 +38,22 @@ func isPublicRoute(r *http.Request) bool {
 
 func (s *Server) handleLanding(w http.ResponseWriter, r *http.Request) {
 	serveEmbedded(w, landingFS, "landing/index.html", "text/html; charset=utf-8", landingCSP)
+}
+
+// handleFavicon serves the logo mark; it is also the wordmark image in the
+// landing page and dashboard headers.
+func (s *Server) handleFavicon(w http.ResponseWriter, r *http.Request) {
+	b, err := landingFS.ReadFile("landing/favicon.svg")
+	if err != nil {
+		httpError(w, http.StatusInternalServerError, err)
+		return
+	}
+	h := w.Header()
+	h.Set("Content-Type", "image/svg+xml")
+	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'")
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Cache-Control", "public, max-age=86400")
+	_, _ = w.Write(b)
 }
 
 func (s *Server) handleLandingJS(w http.ResponseWriter, r *http.Request) {
@@ -138,7 +154,11 @@ func cpuModel() string {
 
 type waitlistRequest struct {
 	Email string `json:"email"`
+	Plan  string `json:"plan,omitempty"`
 }
+
+// waitlistPlans are the pricing-card CTAs the landing form can carry.
+var waitlistPlans = map[string]bool{"developer": true, "pro": true, "enterprise": true}
 
 func (s *Server) handleWaitlist(w http.ResponseWriter, r *http.Request) {
 	if !s.waitlistLimiter.allow(clientIP(r), time.Now()) {
@@ -157,7 +177,15 @@ func (s *Server) handleWaitlist(w http.ResponseWriter, r *http.Request) {
 		httpError(w, http.StatusBadRequest, errors.New("enter a valid email address"))
 		return
 	}
-	switch err := s.reg.AddWaitlist(r.Context(), email, "landing"); {
+	plan := body.Plan
+	if plan == "" {
+		plan = "developer"
+	}
+	if !waitlistPlans[plan] {
+		httpError(w, http.StatusBadRequest, errors.New("unknown plan"))
+		return
+	}
+	switch err := s.reg.AddWaitlist(r.Context(), email, "landing:"+plan); {
 	case errors.Is(err, registry.ErrWaitlistFull):
 		httpError(w, http.StatusServiceUnavailable, errors.New("the beta waitlist is closed"))
 		return

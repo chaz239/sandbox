@@ -43,7 +43,7 @@ func TestPublicRoutes(t *testing.T) {
 		method, path string
 		public       bool
 	}{
-		{"GET", "/", true}, {"GET", "/public/stats", true}, {"POST", "/waitlist", true},
+		{"GET", "/", true}, {"GET", "/favicon.svg", true}, {"GET", "/public/stats", true}, {"POST", "/waitlist", true},
 		{"GET", "/dashboard", true}, {"GET", "/waitlist", false}, {"POST", "/", false},
 		{"GET", "/sandboxes", false}, {"GET", "/admin/waitlist", false}, {"GET", "/assets/x.js", false},
 	} {

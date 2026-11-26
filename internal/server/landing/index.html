@@ -7,9 +7,16 @@
 <meta name="description" content="Skyet: bare-metal Firecracker microVMs with sub-second live forking. Hardware KVM isolation and full memory + disk state cloning.">
 <title>Skyet — Bare-Metal Firecracker MicroVMs</title>
 <link rel="canonical" href="https://skyet.dev/">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="theme-color" content="#07080a">
 <meta property="og:title" content="Skyet — Bare-Metal Firecracker MicroVMs with Sub-Second Live Forking">
 <meta property="og:url" content="https://skyet.dev/">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Skyet">
+<meta property="og:description" content="Hardware /dev/kvm isolation on dedicated bare metal, full memory + disk state cloning, and live fork() in under a second. Transparent per-second pricing.">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Skyet — Bare-Metal Firecracker MicroVMs with Sub-Second Live Forking">
+<meta name="twitter:description" content="Hardware KVM isolation, full memory + disk state cloning, and live fork() in under a second.">
 <style>
   :root {
     --bg: #07080a; --bg-2: #0c0e12; --panel: #101318; --border: #1c2129; --border-2: #262d38;
@@ -34,9 +41,7 @@
     background: rgba(7, 8, 10, .72); border-bottom: 1px solid var(--border); }
   nav .wrap { display: flex; align-items: center; height: 60px; gap: 28px; }
   .logo { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: -.2px; }
-  .logo .mark { width: 22px; height: 22px; border-radius: 6px;
-    background: linear-gradient(135deg, var(--accent), var(--blue)); position: relative; }
-  .logo .mark::after { content: ""; position: absolute; inset: 6px; border-radius: 2px; background: var(--bg); }
+  .logo img { width: 24px; height: 24px; display: block; }
   nav .links { display: flex; gap: 22px; color: var(--muted); font-size: 14px; }
   nav .links a:hover { color: var(--text); }
   nav .spacer { flex: 1; }
@@ -108,8 +113,17 @@
   .tier .price small { font: 13px var(--sans); color: var(--muted); letter-spacing: 0; }
   .tier p { color: var(--muted); font-size: 14px; margin: 0 0 18px; min-height: 44px; }
   .tier ul { list-style: none; padding: 0; margin: 0 0 22px; display: grid; gap: 9px; font-size: 14px; flex: 1; }
+  .tier li { padding-left: 20px; text-indent: -20px; }
   .tier li::before { content: "→"; color: var(--accent); margin-right: 9px; font-family: var(--mono); }
   .tier .btn { justify-content: center; }
+  .tier li b { color: var(--text); font-weight: 600; }
+  .tier li code { font-size: 12.5px; color: var(--blue); }
+  .muted-tag { font: 12px var(--mono); color: var(--muted); margin-left: 6px; font-weight: 400; }
+  .rate { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: -8px 0 26px;
+    padding: 14px 18px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-2);
+    font: 13.5px var(--mono); color: var(--muted); }
+  .rate b { color: var(--accent); font-weight: 600; }
+  .rate .plus, .rate .eq { color: var(--dim); }
   .badge { font: 11px var(--mono); color: var(--accent); border: 1px solid #2a5a44; border-radius: 999px;
     padding: 2px 8px; margin-left: 8px; vertical-align: middle; }
 
@@ -124,6 +138,9 @@
   footer { border-top: 1px solid var(--border); padding: 28px 0 40px; color: var(--dim); font-size: 13px; }
   footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; }
   footer .spacer { flex: 1; }
+  footer .wrap { align-items: center; }
+  footer .logo.small { color: var(--text); font-size: 14px; gap: 8px; }
+  footer .logo.small img { width: 20px; height: 20px; }
   .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--panel);
     border: 1px solid var(--border-2); padding: 8px 14px; border-radius: 8px; font-size: 13px; opacity: 0;
     transition: opacity .15s; pointer-events: none; }
@@ -140,7 +157,7 @@
 <body>
 <nav>
   <div class="wrap">
-    <a class="logo" href="/"><span class="mark"></span>Skyet</a>
+    <a class="logo" href="/"><img src="/favicon.svg" alt="" width="24" height="24">Skyet</a>
     <div class="links">
       <a href="#benchmarks">Benchmarks</a>
       <a href="#quickstart">Quickstart</a>
@@ -223,44 +240,53 @@
 <section id="pricing">
   <div class="wrap">
     <div class="label">Pricing</div>
-    <h2>Start free, scale on metal</h2>
-    <p class="lead">Billing is metered on allocated vCPU and memory time; hibernated sandboxes cost nothing.</p>
+    <h2>Transparent per-second pricing</h2>
+    <p class="lead">Every plan pays the same Firecracker compute rate, billed per second on allocated vCPU
+      and RAM. Hibernated sandboxes cost nothing.</p>
+    <div class="rate">
+      <span><b>$0.000014</b> / vCPU-sec</span><span class="plus">+</span>
+      <span><b>$0.0000045</b> / GiB-RAM-sec</span><span class="eq">≈</span>
+      <span><b>$0.12–$0.17</b> / hr per default VM</span>
+    </div>
     <div class="tiers">
       <div class="card tier">
-        <h3>Developer</h3>
-        <div class="price">Free <small>during beta</small></div>
-        <p>For prototypes, agents, and CI experiments.</p>
+        <h3>Developer <span class="muted-tag">Hobby</span></h3>
+        <div class="price">$0 <small>/ mo</small></div>
+        <p>$25 in free beta credits to build and break things.</p>
         <ul>
-          <li>2 vCPU / 1 GiB sandboxes</li>
-          <li>Create, exec, files, PTY shell</li>
-          <li>Live fork</li>
-          <li>One tenant API key</li>
+          <li><b>$25</b> free beta credits included</li>
+          <li>Up to <b>10</b> concurrent sandboxes</li>
+          <li><b>1 hr</b> max session length</li>
+          <li>$0.000014 / vCPU-sec + $0.0000045 / GiB-RAM-sec</li>
+          <li>~$0.12–$0.17 / hr per default VM</li>
         </ul>
-        <a class="btn" href="#beta">Request access</a>
+        <a class="btn" href="#beta" data-plan="developer">Join the beta</a>
       </div>
       <div class="card tier featured">
-        <h3>Pro <span class="badge">popular</span></h3>
-        <div class="price">Usage <small>per vCPU-second</small></div>
-        <p>For production agents and dev environments.</p>
+        <h3>Pro <span class="badge">Popular</span></h3>
+        <div class="price">$99 <small>/ mo</small></div>
+        <p>For production agents, CI fleets, and dev environments.</p>
         <ul>
-          <li>Custom vCPU and memory sizes</li>
-          <li>Snapshots, templates, batch fan-out</li>
-          <li>Idle hibernation with wake-on-access</li>
-          <li>SSH, port exposure, usage API</li>
+          <li>Up to <b>100</b> concurrent sandboxes</li>
+          <li><b>24 hr</b> max session length</li>
+          <li>Priority XFS snapshot cache</li>
+          <li>Same per-second compute rate</li>
+          <li><b>10,000</b> free live <code>fork()</code> clones / mo, then $0.001 per fork</li>
         </ul>
-        <a class="btn primary" href="#beta">Request beta key</a>
+        <a class="btn primary" href="#beta" data-plan="pro">Request Pro access</a>
       </div>
       <div class="card tier">
         <h3>Enterprise</h3>
-        <div class="price">Custom</div>
-        <p>For teams that need their own hardware.</p>
+        <div class="price">Custom <small>from $1,500 / mo</small></div>
+        <p>Dedicated capacity and compliance for platform teams.</p>
         <ul>
-          <li>Dedicated bare-metal hosts</li>
-          <li>Container images as templates</li>
-          <li>Multi-host gateway and placement</li>
-          <li>Per-tenant keys and usage export</li>
+          <li><b>500+</b> concurrent sandboxes</li>
+          <li>Dedicated US &amp; EU bare-metal nodes</li>
+          <li><b>99.9%</b> uptime SLA</li>
+          <li>Custom egress policies</li>
+          <li>GDPR DPA</li>
         </ul>
-        <a class="btn" href="#beta">Talk to us</a>
+        <a class="btn" href="#beta" data-plan="enterprise">Contact sales</a>
       </div>
     </div>
   </div>
@@ -270,10 +296,11 @@
   <div class="wrap">
     <div class="card beta">
       <div class="label">Private beta</div>
-      <h2>Request a beta API key</h2>
+      <h2 id="beta-title">Request a beta API key</h2>
       <p class="lead" style="margin: 0 auto;">We're onboarding teams in small batches. Leave your email and we'll send an
         <code>sk_live_</code> key when your slot opens.</p>
       <form id="waitlist" novalidate>
+        <input type="hidden" id="plan" value="developer">
         <input type="email" id="email" placeholder="you@company.com" autocomplete="email" maxlength="254" required>
         <button class="btn primary" type="submit" id="join">Request key</button>
       </form>
@@ -284,7 +311,8 @@
 
 <footer>
   <div class="wrap">
-    <span>Skyet — Firecracker microVMs on bare metal · skyet.dev</span>
+    <a class="logo small" href="/"><img src="/favicon.svg" alt="" width="20" height="20">Skyet</a>
+    <span>Firecracker microVMs on bare metal · skyet.dev</span>
     <span class="spacer"></span>
     <a href="/dashboard">Console</a>
     <a href="#quickstart">SDK</a>

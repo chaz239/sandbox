@@ -65,6 +65,26 @@
   loadStats();
   setInterval(() => { if (!document.hidden) loadStats(); }, 10000);
 
+  // ---- Plan CTAs ----
+  const PLAN_TITLES = {
+    developer: 'Request a beta API key',
+    pro: 'Request Pro access',
+    enterprise: 'Talk to Skyet sales',
+  };
+  const PLAN_BUTTONS = { developer: 'Request key', pro: 'Request Pro', enterprise: 'Contact sales' };
+  function selectPlan(plan) {
+    if (!PLAN_TITLES[plan]) plan = 'developer';
+    $('plan').value = plan;
+    $('beta-title').textContent = PLAN_TITLES[plan];
+    $('join').textContent = PLAN_BUTTONS[plan];
+  }
+  document.querySelectorAll('a[href="#beta"]').forEach((a) => {
+    a.addEventListener('click', () => {
+      selectPlan(a.dataset.plan || 'developer');
+      setTimeout(() => $('email').focus({ preventScroll: true }), 350);
+    });
+  });
+
   // ---- Waitlist ----
   $('waitlist').addEventListener('submit', async (ev) => {
     ev.preventDefault();
@@ -81,11 +101,13 @@
       const res = await fetch('/waitlist', {
         method: 'POST', credentials: 'omit',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, plan: $('plan').value }),
       });
       if (res.ok) {
         msg.classList.add('ok');
-        msg.textContent = "You're on the list — we'll email your beta key.";
+        msg.textContent = $('plan').value === 'developer'
+          ? "You're on the list — we'll email your beta key."
+          : "Thanks — we'll be in touch about " + ($('plan').value === 'pro' ? 'Pro access.' : 'Enterprise.');
         $('email').value = '';
       } else {
         let err = 'Something went wrong. Try again.';

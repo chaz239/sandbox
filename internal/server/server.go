@@ -592,6 +592,7 @@ func (s *Server) Serve(ctx context.Context) error {
 	mux.HandleFunc("GET /admin/waitlist", s.handleAdminWaitlist)
 	mux.HandleFunc("GET /{$}", s.handleLanding)
 	mux.HandleFunc("GET /assets/landing.js", s.handleLandingJS)
+	mux.HandleFunc("GET /favicon.svg", s.handleFavicon)
 	mux.HandleFunc("GET /public/stats", s.handlePublicStats)
 	mux.HandleFunc("POST /waitlist", s.handleWaitlist)
 	mux.HandleFunc("POST /sandboxes/{id}/hibernate", s.handleHibernate)
