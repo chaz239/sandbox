@@ -75,14 +75,18 @@ func (s *Server) handleFork(w http.ResponseWriter, r *http.Request) {
 	}
 	pauseTime := time.Since(t0)
 
+	t1 := time.Now()
 	child, status, err := s.forkFromSnapshot(ctx, snap, body.Name, body.TimeoutSec, body.HibernateAfterSec)
+	cloneTime := time.Since(t1)
+	t1 = time.Now()
 	s.discardForkSnapshot(parentID, child.ID, snap.ID)
+	discardTime := time.Since(t1)
 	if err != nil {
 		capacityOrHTTPError(w, status, err)
 		return
 	}
-	fmt.Fprintf(os.Stderr, "[%s] forked from %s in %s (snapshot %s)\n",
-		child.ID, parentID, time.Since(t0).Round(time.Millisecond), pauseTime.Round(time.Millisecond))
+	fmt.Fprintf(os.Stderr, "[%s] forked from %s in %s (snapshot=%s clone=%s discard=%s)\n",
+		child.ID, parentID, roundMS(time.Since(t0)), roundMS(pauseTime), roundMS(cloneTime), roundMS(discardTime))
 	writeJSON(w, 201, s.effectiveResources(child))
 }
 
@@ -94,9 +98,12 @@ func (s *Server) forkFromSnapshot(ctx context.Context, snap registry.Snapshot, n
 	defer snapshotOp.RUnlock()
 
 	var err error
+	t0 := time.Now()
 	if snap.MemPath, err = s.materializeMem(ctx, snap); err != nil {
 		return registry.Sandbox{}, 500, fmt.Errorf("materialize fork memory: %w", err)
 	}
+	fmt.Fprintf(os.Stderr, "[%s] fork snapshot %s (%s) memory ready in %s\n",
+		snap.SourceID, snap.ID, snap.Format, roundMS(time.Since(t0)))
 	if err := s.ensureStagedRootfs(snap); err != nil {
 		return registry.Sandbox{}, 500, fmt.Errorf("stage fork rootfs: %w", err)
 	}
