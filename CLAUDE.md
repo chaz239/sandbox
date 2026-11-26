@@ -255,6 +255,19 @@ EnsureNetwork sets these critical host-wide knobs:
 for guest egress (the guests' 172.16.x addresses aren't routable outside the host)
 - `net.ipv4.conf.all.route_localnet=1` and the `-o br-fc MASQUERADE` rule — kept for
 back-compat with the retired DNAT port-forwarding scheme; harmless
+- **Guest egress firewall** (`internal/provisioner/egress.go`): chains `SANDBOX-EGRESS`
+(FORWARD) and `SANDBOX-INPUT` (INPUT), rebuilt on every start and jumped to at position 1
+for `-i br-fc`. Guests reach the public internet only: RFC1918, link-local, CGNAT
+(tailnet), loopback, multicast/reserved, and any address the host's nat table DNATs
+169.254.x metadata to (auto-discovered — this host's provider serves metadata on a
+public IP) are REJECTed; to the host itself only DNS on the gateway IP is allowed, so a
+guest can't reach sshd, the API, or anything else listening on the host's addresses.
+Both chains are needed: a guest dialing the gateway or the host's public IP is INPUT,
+never FORWARD. Firecracker's MMDS (169.254.169.254 inside the guest) is answered by
+the VMM before the tap, so it stays reachable — it holds only the guest's own identity
+and is required for clone reidentify and clock sync.
+Guest DNS comes from config `nameservers` via the kernel `ip=` param and is baked into
+the golden; the golden manifest records them, so changing them rebuilds the golden.
 
 Host:port → guest:port forwarding is NOT iptables DNAT anymore: it's a userspace TCP
 proxy inside the server (`internal/server/portproxy.go`). The server binds each mapped
@@ -761,6 +774,10 @@ sandbox is destroyed); another tenant's sandbox, and any admin-created one, is 4
 Any other credential falls through to `bearerAuth` unchanged; `/admin/*` accepts only
 the client (master) token. The Unix socket bypasses all of it. `usage_events` is an
 append-only per-tenant action log, separate from the `usage_intervals` billing ledger.
+`GET /dashboard` (+ `/dashboard/app.js`, embedded from `internal/server/dashboard/`) is
+the only unauthenticated route: a static admin page that calls `/admin/*` with the
+master token the operator types in (sessionStorage only; strict CSP, no inline script,
+all data rendered via `textContent`). `GET /admin/sandboxes` is the list plus `tenant_id`.
 - **404 from the gateway means a PROVEN absence; anything indeterminate is 503.**
 An id the gateway cannot resolve is not the same as an id that does not exist:
 answering 404 when a host is merely throttled, at capacity, or mid-adopt tells

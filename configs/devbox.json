@@ -6,7 +6,7 @@
   "bridge":          "br-fc",
   "gateway_ip":      "172.16.0.1",
   "allow_inter_guest_network": false,
-  "nameservers":     "185.12.64.1,185.12.64.2",
+  "nameservers":     "1.1.1.1,8.8.8.8",
   "firecracker_bin": "/usr/local/bin/firecracker",
   "vm_isolation":    "direct",
   "disable_seccomp": false,

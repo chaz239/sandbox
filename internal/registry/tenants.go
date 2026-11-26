@@ -272,3 +272,21 @@ func (r *Registry) RecentUsageEvents(ctx context.Context, tenant string, limit i
 	}
 	return out, rows.Err()
 }
+
+// SandboxTenants maps every tenant-owned sandbox id to its tenant.
+func (r *Registry) SandboxTenants(ctx context.Context) (map[string]string, error) {
+	rows, err := r.rdb.QueryContext(ctx, `SELECT id, tenant_id FROM sandboxes WHERE tenant_id <> ''`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]string{}
+	for rows.Next() {
+		var id, tenant string
+		if err := rows.Scan(&id, &tenant); err != nil {
+			return nil, err
+		}
+		out[id] = tenant
+	}
+	return out, rows.Err()
+}

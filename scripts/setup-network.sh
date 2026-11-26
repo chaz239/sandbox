@@ -81,6 +81,35 @@ else
   fi
 fi
 
+# --- Guest egress firewall (mirrors internal/provisioner/egress.go) ---
+# Public internet only: no private/link-local/CGNAT destinations, and nothing on
+# the host itself except DNS on the bridge gateway. `serve` rebuilds these on
+# every start, including any metadata-redirect targets it finds in the nat table.
+echo "  Configuring guest egress firewall..."
+GATEWAY_IP="${BRIDGE_CIDR%/*}"
+REJECT=(-j REJECT --reject-with icmp-admin-prohibited)
+sudo iptables -N SANDBOX-EGRESS 2>/dev/null || true
+sudo iptables -F SANDBOX-EGRESS
+sudo iptables -A SANDBOX-EGRESS -m conntrack --ctstate RELATED,ESTABLISHED -j RETURN
+sudo iptables -A SANDBOX-EGRESS -o "$BRIDGE" -j RETURN
+for cidr in 0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 \
+            172.16.0.0/12 192.168.0.0/16 224.0.0.0/4 240.0.0.0/4; do
+  sudo iptables -A SANDBOX-EGRESS -d "$cidr" "${REJECT[@]}"
+done
+sudo iptables -N SANDBOX-INPUT 2>/dev/null || true
+sudo iptables -F SANDBOX-INPUT
+sudo iptables -A SANDBOX-INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+sudo iptables -A SANDBOX-INPUT -d "$GATEWAY_IP" -p udp --dport 53 -j ACCEPT
+sudo iptables -A SANDBOX-INPUT -d "$GATEWAY_IP" -p tcp --dport 53 -j ACCEPT
+sudo iptables -A SANDBOX-INPUT "${REJECT[@]}"
+for pair in FORWARD:SANDBOX-EGRESS INPUT:SANDBOX-INPUT; do
+  parent="${pair%%:*}" chain="${pair##*:}"
+  while sudo iptables -C "$parent" -i "$BRIDGE" -j "$chain" 2>/dev/null; do
+    sudo iptables -D "$parent" -i "$BRIDGE" -j "$chain"
+  done
+  sudo iptables -I "$parent" 1 -i "$BRIDGE" -j "$chain"
+done
+
 # Ensure /var/lib/sandbox exists for the registry + rootfs copies
 sudo mkdir -p /var/lib/sandbox/rootfs
 

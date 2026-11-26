@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Sandbox · Developer dashboard</title>
+<style>
+  :root {
+    --bg: #0b0d10; --panel: #12151a; --panel-2: #171b21; --border: #242a33;
+    --text: #e6e9ee; --muted: #8b95a3; --accent: #5b9dff; --accent-2: #3d7be0;
+    --ok: #3ccf8e; --warn: #f2b84b; --bad: #ff6b6b;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+  header { display: flex; align-items: center; gap: 16px; padding: 14px 28px;
+    border-bottom: 1px solid var(--border); background: var(--panel); position: sticky; top: 0; z-index: 2; }
+  header h1 { font-size: 15px; margin: 0; font-weight: 600; letter-spacing: .2px; }
+  header .host { color: var(--muted); font-family: var(--mono); font-size: 12px; }
+  header .spacer { flex: 1; }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px 28px 64px; display: grid; gap: 20px; }
+  section { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+  section > .head { display: flex; align-items: center; gap: 12px; padding: 14px 18px;
+    border-bottom: 1px solid var(--border); }
+  section > .head h2 { font-size: 14px; margin: 0; font-weight: 600; }
+  section > .head .sub { color: var(--muted); font-size: 12px; }
+  section > .head .spacer { flex: 1; }
+  section > .body { padding: 16px 18px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .stat { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+  .stat .k { color: var(--muted); font-size: 12px; }
+  .stat .v { font-size: 22px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  input[type=text], input[type=password] { background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; font: inherit; min-width: 0; }
+  input:focus { outline: 2px solid var(--accent-2); outline-offset: -1px; }
+  button { background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 7px 12px; font: inherit; cursor: pointer; white-space: nowrap; }
+  button:hover { border-color: #3a4350; }
+  button.primary { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
+  button.primary:hover { background: var(--accent); }
+  button.danger { color: var(--bad); }
+  button.small { padding: 3px 9px; font-size: 12px; }
+  button:disabled { opacity: .5; cursor: default; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-weight: 500; font-size: 12px;
+    padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .mono { font-family: var(--mono); font-size: 12px; }
+  .muted { color: var(--muted); }
+  .empty { color: var(--muted); padding: 18px 10px; text-align: center; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px;
+    border: 1px solid var(--border); }
+  .pill.ok { color: var(--ok); border-color: #1f5a41; }
+  .pill.warn { color: var(--warn); border-color: #5c4a1d; }
+  .pill.bad { color: var(--bad); border-color: #5a2626; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .newkey { margin-top: 14px; padding: 12px 14px; border: 1px solid #1f5a41; border-radius: 8px;
+    background: #0f1f18; }
+  .newkey .warn { color: var(--warn); font-size: 12px; margin-bottom: 6px; }
+  .newkey code { word-break: break-all; }
+  pre { margin: 0; background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 12px 14px; overflow-x: auto; font: 12.5px/1.55 var(--mono); }
+  .snippet { position: relative; margin-bottom: 14px; }
+  .snippet h3 { font-size: 13px; margin: 0 0 6px; font-weight: 600; }
+  .snippet button { position: absolute; top: 30px; right: 8px; }
+  .gate { max-width: 460px; margin: 12vh auto; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 26px; }
+  .gate h2 { margin: 0 0 6px; font-size: 17px; }
+  .gate p { color: var(--muted); margin: 0 0 16px; }
+  .gate form { display: flex; gap: 8px; }
+  .gate input { flex: 1; }
+  .error { color: var(--bad); font-size: 13px; margin-top: 10px; min-height: 1em; }
+  .toast { position: fixed; bottom: 20px; right: 20px; background: var(--panel-2);
+    border: 1px solid var(--border); border-radius: 8px; padding: 9px 14px; opacity: 0;
+    transition: opacity .15s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  .hidden { display: none !important; }
+  @media (max-width: 760px) { .stats { grid-template-columns: repeat(2, 1fr); } main { padding: 16px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Sandbox · Developer dashboard</h1>
+  <span class="host" id="host"></span>
+  <span class="spacer"></span>
+  <span class="muted" id="updated"></span>
+  <button id="refresh" class="hidden">Refresh</button>
+  <button id="signout" class="hidden">Sign out</button>
+</header>
+
+<div class="gate" id="gate">
+  <h2>Admin sign-in</h2>
+  <p>Enter the master API token. It is kept in this tab's session storage only and sent as a
+    Bearer header to this origin's admin API.</p>
+  <form id="login">
+    <input type="password" id="token" placeholder="Master API token" autocomplete="off" spellcheck="false" required>
+    <button class="primary" type="submit">Sign in</button>
+  </form>
+  <div class="error" id="login-error"></div>
+</div>
+
+<main id="app" class="hidden">
+  <div class="stats">
+    <div class="stat"><div class="k">Active API keys</div><div class="v" id="st-keys">–</div></div>
+    <div class="stat"><div class="k">Tenants</div><div class="v" id="st-tenants">–</div></div>
+    <div class="stat"><div class="k">Running sandboxes</div><div class="v" id="st-running">–</div></div>
+    <div class="stat"><div class="k">Metered actions</div><div class="v" id="st-events">–</div></div>
+  </div>
+
+  <section>
+    <div class="head"><h2>API keys</h2><span class="sub">Tenant-scoped <span class="mono">sk_live_</span> keys</span></div>
+    <div class="body">
+      <form class="row" id="create-key">
+        <input type="text" id="tenant-name" placeholder="Tenant name, e.g. acme-prod" maxlength="64"
+          pattern="[A-Za-z0-9][A-Za-z0-9._\-]{0,63}" title="1-64 characters: letters, digits, . _ -" required>
+        <button class="primary" type="submit">Create key</button>
+        <span class="error" id="key-error"></span>
+      </form>
+      <div class="newkey hidden" id="newkey">
+        <div class="warn">Copy this key now — it is shown once and cannot be recovered.</div>
+        <div class="row"><code class="mono" id="newkey-value"></code>
+          <button class="small" id="newkey-copy" type="button">Copy</button>
+          <button class="small" id="newkey-use" type="button">Use in quickstart</button>
+          <button class="small" id="newkey-dismiss" type="button">Dismiss</button></div>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th>Tenant</th><th>Key</th><th>Created</th><th>Status</th><th></th></tr></thead>
+      <tbody id="keys"></tbody>
+    </table>
+  </section>
+
+  <section>
+    <div class="head"><h2>Sandboxes</h2><span class="sub">All sandboxes on this host</span></div>
+    <table>
+      <thead><tr><th>ID</th><th>Name</th><th>Tenant</th><th>Status</th><th>IP</th><th class="num">vCPU</th><th class="num">Mem</th><th>Created</th></tr></thead>
+      <tbody id="sandboxes"></tbody>
+    </table>
+  </section>
+
+  <section>
+    <div class="head"><h2>Usage</h2><span class="sub">From <span class="mono">/admin/usage</span></span></div>
+    <table>
+      <thead><tr><th>Tenant</th><th>Action</th><th class="num">Count</th><th class="num">Failed</th><th class="num">Total time</th><th class="num">Avg</th></tr></thead>
+      <tbody id="usage"></tbody>
+    </table>
+    <div class="head"><h2>Recent events</h2><span class="sub">Newest 50</span></div>
+    <table>
+      <thead><tr><th>Time</th><th>Tenant</th><th>Action</th><th>Sandbox</th><th class="num">Status</th><th class="num">Duration</th></tr></thead>
+      <tbody id="events"></tbody>
+    </table>
+  </section>
+
+  <section>
+    <div class="head"><h2>TypeScript SDK quickstart</h2><span class="spacer"></span>
+      <span class="sub" id="qs-key-note">Using a placeholder key</span></div>
+    <div class="body" id="snippets"></div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+<script src="/dashboard/app.js"></script>
+</body>
+</html>

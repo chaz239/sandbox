@@ -95,6 +95,10 @@ func (p *Provisioner) EnsureNetwork() error {
 	if err := ensureIptablesRule(bridgeRule); err != nil {
 		return err
 	}
+	gatewayIP, _, _ := strings.Cut(p.Network.GatewayCIDR, "/")
+	if err := ensureEgressFirewall(p.Network.Bridge, gatewayIP, metadataRedirectTargets()); err != nil {
+		return fmt.Errorf("guest egress firewall: %w", err)
+	}
 
 	// Clamp TCP MSS on every forwarded handshake to what the path can actually
 	// carry. Firecracker's virtio-net gives the guest a 1500-byte MTU and there

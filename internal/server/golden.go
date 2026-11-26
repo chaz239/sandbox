@@ -133,6 +133,9 @@ type goldenManifest struct {
 	BaseMtime          int64             `json:"base_mtime"`
 	BaseSize           int64             `json:"base_size"`
 	IsolationSignature string            `json:"isolation_signature"`
+	// Nameservers reach the guest via the kernel ip= param at cold boot, so
+	// the golden bakes them; "" (older manifests) is accepted as unknown.
+	Nameservers string `json:"nameservers,omitempty"`
 }
 
 // goldenManifestPath is the fixed on-disk location of the manifest — a stable
@@ -149,6 +152,7 @@ func (s *Server) writeGoldenManifest(snap registry.Snapshot) {
 	m := goldenManifest{
 		Snapshot: snap, BaseMtime: snap.BaseMtime, BaseSize: snap.BaseSize,
 		IsolationSignature: vm.IsolationSignature(s.cfg.VMTemplate),
+		Nameservers:        s.cfg.VMTemplate.Nameservers,
 	}
 	b, err := json.MarshalIndent(m, "", "  ")
 	if err != nil {
@@ -214,7 +218,8 @@ func (s *Server) goldenManifestMatches(snap registry.Snapshot) bool {
 		return false
 	}
 	return manifest.Snapshot.ID == snap.ID &&
-		manifest.IsolationSignature == vm.IsolationSignature(s.cfg.VMTemplate)
+		manifest.IsolationSignature == vm.IsolationSignature(s.cfg.VMTemplate) &&
+		(manifest.Nameservers == "" || manifest.Nameservers == s.cfg.VMTemplate.Nameservers)
 }
 
 // uploadGoldenBase eagerly pushes the golden's base template to GCS (once).

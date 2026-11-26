@@ -26,9 +26,14 @@ var errTenantSandboxNotFound = errors.New("sandbox not found")
 // resolved to its tenant and confined to that tenant's sandboxes on a fixed
 // route allowlist; every other credential falls through to bearerAuth
 // unchanged, except that /admin/ accepts only the client (master) token.
+// The dashboard's static page and script are the only unauthenticated routes.
 func (s *Server) tenantAuth(clientCreds, workerCreds *management.Credentials, next http.Handler) http.Handler {
 	privileged := bearerAuth(clientCreds, workerCreds, next)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if isDashboardAsset(r) {
+			next.ServeHTTP(w, r)
+			return
+		}
 		auth := wsutil.UpgradeAuthorization(r)
 		if token, ok := strings.CutPrefix(auth, "Bearer "); ok && strings.HasPrefix(token, registry.CustomerKeyPrefix) {
 			tenant, err := s.reg.TenantForKey(r.Context(), token)
