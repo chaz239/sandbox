@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Bare-metal Firecracker microVMs with sub-second live forking. Hardware KVM isolation and full memory + disk state cloning.">
+<title>Sandbox — Bare-Metal Firecracker MicroVMs</title>
+<style>
+  :root {
+    --bg: #07080a; --bg-2: #0c0e12; --panel: #101318; --border: #1c2129; --border-2: #262d38;
+    --text: #eef1f5; --muted: #8a94a3; --dim: #5d6673;
+    --accent: #7cf2b5; --accent-2: #4fd99a; --blue: #7aa7ff;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 var(--sans);
+    -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 28px; }
+  .grid-bg { position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background-image: linear-gradient(var(--border) 1px, transparent 1px),
+                      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 56px 56px; opacity: .35;
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 30%, transparent 75%); }
+
+  nav { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(10px);
+    background: rgba(7, 8, 10, .72); border-bottom: 1px solid var(--border); }
+  nav .wrap { display: flex; align-items: center; height: 60px; gap: 28px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: -.2px; }
+  .logo .mark { width: 22px; height: 22px; border-radius: 6px;
+    background: linear-gradient(135deg, var(--accent), var(--blue)); position: relative; }
+  .logo .mark::after { content: ""; position: absolute; inset: 6px; border-radius: 2px; background: var(--bg); }
+  nav .links { display: flex; gap: 22px; color: var(--muted); font-size: 14px; }
+  nav .links a:hover { color: var(--text); }
+  nav .spacer { flex: 1; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 8px;
+    border: 1px solid var(--border-2); background: var(--panel); color: var(--text); font: 500 14px var(--sans);
+    cursor: pointer; transition: border-color .15s, background .15s; }
+  .btn:hover { border-color: #3a4452; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #04130b; }
+  .btn.primary:hover { background: var(--accent-2); border-color: var(--accent-2); }
+
+  header.hero { position: relative; padding: 108px 0 72px; text-align: center; overflow: hidden; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px;
+    border: 1px solid var(--border-2); background: var(--bg-2); color: var(--muted); font: 12.5px var(--mono); }
+  .eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
+    box-shadow: 0 0 10px var(--accent); }
+  h1 { font-size: clamp(36px, 6vw, 64px); line-height: 1.04; letter-spacing: -2px; margin: 26px auto 20px;
+    max-width: 900px; font-weight: 650; }
+  h1 .hl { background: linear-gradient(90deg, var(--accent), var(--blue)); -webkit-background-clip: text;
+    background-clip: text; color: transparent; }
+  .sub { max-width: 680px; margin: 0 auto 34px; color: var(--muted); font-size: 18px; }
+  .cta { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+  .cta .btn { padding: 11px 18px; font-size: 15px; }
+
+  section { padding: 56px 0; }
+  .label { font: 12px var(--mono); color: var(--accent); letter-spacing: 1.5px; text-transform: uppercase; }
+  h2 { font-size: 30px; letter-spacing: -.8px; margin: 10px 0 8px; font-weight: 620; }
+  .lead { color: var(--muted); margin: 0 0 30px; max-width: 640px; }
+
+  .bench { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 22px; }
+  .metric .k { color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 8px; }
+  .metric .v { font: 600 40px/1.1 var(--mono); letter-spacing: -1.5px; margin: 14px 0 8px;
+    font-variant-numeric: tabular-nums; }
+  .metric .v small { font-size: 18px; color: var(--muted); letter-spacing: 0; margin-left: 2px; }
+  .metric .n { color: var(--dim); font: 12px var(--mono); }
+  .live { display: inline-flex; align-items: center; gap: 5px; font: 11px var(--mono); color: var(--accent); }
+  .live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+    animation: pulse 2s infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  .hostline { margin-top: 14px; color: var(--dim); font: 12px var(--mono); }
+
+  .split { display: grid; grid-template-columns: 1fr 1.15fr; gap: 40px; align-items: center; }
+  .features { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
+  .features li { display: grid; grid-template-columns: 22px 1fr; gap: 12px; }
+  .features .ic { width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--border-2);
+    display: grid; place-items: center; color: var(--accent); font: 12px var(--mono); }
+  .features b { display: block; font-weight: 600; }
+  .features span { color: var(--muted); font-size: 14px; }
+
+  .code { background: var(--bg-2); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+  .code .bar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border);
+    color: var(--muted); font: 12px var(--mono); }
+  .code .bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--border-2); display: inline-block; }
+  .code .bar .spacer { flex: 1; }
+  .code pre { margin: 0; padding: 18px 20px; font: 13.5px/1.75 var(--mono); overflow-x: auto; counter-reset: ln; }
+  .code pre span.l { display: block; counter-increment: ln; }
+  .code pre span.l::before { content: counter(ln); display: inline-block; width: 22px; color: var(--dim);
+    text-align: right; margin-right: 18px; user-select: none; }
+  .tk-k { color: #c792ea; } .tk-s { color: var(--accent); } .tk-f { color: var(--blue); } .tk-c { color: var(--dim); }
+  .copy { padding: 4px 10px; font-size: 12px; }
+
+  .tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .tier { display: flex; flex-direction: column; }
+  .tier.featured { border-color: #2a5a44; background: linear-gradient(180deg, #0f1a15, var(--panel) 45%); }
+  .tier h3 { margin: 0; font-size: 16px; font-weight: 600; }
+  .tier .price { font: 600 30px var(--mono); letter-spacing: -1px; margin: 14px 0 4px; }
+  .tier .price small { font: 13px var(--sans); color: var(--muted); letter-spacing: 0; }
+  .tier p { color: var(--muted); font-size: 14px; margin: 0 0 18px; min-height: 44px; }
+  .tier ul { list-style: none; padding: 0; margin: 0 0 22px; display: grid; gap: 9px; font-size: 14px; flex: 1; }
+  .tier li::before { content: "→"; color: var(--accent); margin-right: 9px; font-family: var(--mono); }
+  .tier .btn { justify-content: center; }
+  .badge { font: 11px var(--mono); color: var(--accent); border: 1px solid #2a5a44; border-radius: 999px;
+    padding: 2px 8px; margin-left: 8px; vertical-align: middle; }
+
+  .beta { text-align: center; padding: 44px 28px; }
+  .beta form { display: flex; gap: 10px; max-width: 480px; margin: 24px auto 0; }
+  .beta input { flex: 1; min-width: 0; background: var(--bg); border: 1px solid var(--border-2); color: var(--text);
+    border-radius: 8px; padding: 11px 14px; font: 15px var(--sans); }
+  .beta input:focus { outline: 2px solid #2a5a44; outline-offset: -1px; }
+  .msg { min-height: 22px; margin-top: 12px; font-size: 14px; }
+  .msg.ok { color: var(--accent); } .msg.err { color: #ff7a7a; }
+
+  footer { border-top: 1px solid var(--border); padding: 28px 0 40px; color: var(--dim); font-size: 13px; }
+  footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; }
+  footer .spacer { flex: 1; }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--panel);
+    border: 1px solid var(--border-2); padding: 8px 14px; border-radius: 8px; font-size: 13px; opacity: 0;
+    transition: opacity .15s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+
+  @media (max-width: 900px) {
+    .bench { grid-template-columns: repeat(2, 1fr); }
+    .split, .tiers { grid-template-columns: 1fr; }
+    nav .links { display: none; }
+  }
+  @media (max-width: 520px) { .bench { grid-template-columns: 1fr; } .beta form { flex-direction: column; } }
+</style>
+</head>
+<body>
+<nav>
+  <div class="wrap">
+    <a class="logo" href="/"><span class="mark"></span>Sandbox</a>
+    <div class="links">
+      <a href="#benchmarks">Benchmarks</a>
+      <a href="#quickstart">Quickstart</a>
+      <a href="#pricing">Pricing</a>
+    </div>
+    <span class="spacer"></span>
+    <a class="btn" href="/dashboard">Console →</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="grid-bg"></div>
+  <div class="wrap">
+    <span class="eyebrow"><span class="dot"></span>Private beta · running on bare metal</span>
+    <h1>Bare-Metal Firecracker MicroVMs with <span class="hl">Sub-Second Live Forking</span></h1>
+    <p class="sub">Every sandbox is its own Firecracker guest on hardware <code>/dev/kvm</code> isolation —
+      dedicated bare metal, zero noisy neighbors, and full memory + disk state cloning, so a running
+      sandbox forks with its processes intact.</p>
+    <div class="cta">
+      <a class="btn primary" href="#beta">Request beta API key</a>
+      <a class="btn" href="#quickstart">View quickstart</a>
+    </div>
+  </div>
+</header>
+
+<section id="benchmarks">
+  <div class="wrap">
+    <div class="label">Live from this host</div>
+    <h2>Measured, not promised</h2>
+    <p class="lead">Median server-side latency of the most recent API calls served by this machine,
+      refreshed every few seconds.</p>
+    <div class="bench">
+      <div class="card metric">
+        <div class="k">VM create <span class="live">live</span></div>
+        <div class="v" id="b-create">–</div>
+        <div class="n" id="b-create-n">waiting for data</div>
+      </div>
+      <div class="card metric">
+        <div class="k">Live <code>fork()</code> <span class="live">live</span></div>
+        <div class="v" id="b-fork">–</div>
+        <div class="n" id="b-fork-n">waiting for data</div>
+      </div>
+      <div class="card metric">
+        <div class="k">Hardware KVM isolation</div>
+        <div class="v" id="b-kvm">–</div>
+        <div class="n" id="b-kvm-n">checking /dev/kvm</div>
+      </div>
+      <div class="card metric">
+        <div class="k">MicroVMs running now <span class="live">live</span></div>
+        <div class="v" id="b-running">–</div>
+        <div class="n">on this host</div>
+      </div>
+    </div>
+    <div class="hostline" id="b-host"></div>
+  </div>
+</section>
+
+<section id="quickstart">
+  <div class="wrap split">
+    <div>
+      <div class="label">TypeScript SDK</div>
+      <h2>Create, run, fork, delete</h2>
+      <p class="lead">Six lines from nothing to a forked microVM. The child resumes from the parent's
+        exact memory and disk state on its own IP.</p>
+      <ul class="features">
+        <li><span class="ic">01</span><div><b>Hot creates</b><span>Clones a pre-booted golden snapshot instead of booting a kernel.</span></div></li>
+        <li><span class="ic">02</span><div><b>Live fork</b><span>Pause, snapshot memory + disk, resume — the child gets a copy-on-write disk.</span></div></li>
+        <li><span class="ic">03</span><div><b>Locked-down network</b><span>Public internet only — no private subnets, metadata, or host services.</span></div></li>
+      </ul>
+    </div>
+    <div class="code">
+      <div class="bar"><i></i><i></i><i></i><span>quickstart.ts</span><span class="spacer"></span>
+        <button class="btn copy" id="copy" type="button">Copy</button></div>
+<pre id="snippet"><span class="l"><span class="tk-k">import</span> { Sandbox } <span class="tk-k">from</span> <span class="tk-s">'sandbox'</span></span><span class="l"><span class="tk-k">const</span> sandbox = <span class="tk-k">await</span> Sandbox.<span class="tk-f">create</span>()</span><span class="l"><span class="tk-k">await</span> sandbox.<span class="tk-f">exec</span>(<span class="tk-s">'echo hello &gt; /tmp/state'</span>)</span><span class="l"><span class="tk-k">const</span> fork = <span class="tk-k">await</span> sandbox.<span class="tk-f">fork</span>()</span><span class="l">console.<span class="tk-f">log</span>((<span class="tk-k">await</span> fork.<span class="tk-f">exec</span>(<span class="tk-s">'cat /tmp/state'</span>)).stdout)</span><span class="l"><span class="tk-k">await</span> Promise.<span class="tk-f">all</span>([fork.<span class="tk-f">delete</span>(), sandbox.<span class="tk-f">delete</span>()])</span></pre>
+    </div>
+  </div>
+</section>
+
+<section id="pricing">
+  <div class="wrap">
+    <div class="label">Pricing</div>
+    <h2>Start free, scale on metal</h2>
+    <p class="lead">Billing is metered on allocated vCPU and memory time; hibernated sandboxes cost nothing.</p>
+    <div class="tiers">
+      <div class="card tier">
+        <h3>Developer</h3>
+        <div class="price">Free <small>during beta</small></div>
+        <p>For prototypes, agents, and CI experiments.</p>
+        <ul>
+          <li>2 vCPU / 1 GiB sandboxes</li>
+          <li>Create, exec, files, PTY shell</li>
+          <li>Live fork</li>
+          <li>One tenant API key</li>
+        </ul>
+        <a class="btn" href="#beta">Request access</a>
+      </div>
+      <div class="card tier featured">
+        <h3>Pro <span class="badge">popular</span></h3>
+        <div class="price">Usage <small>per vCPU-second</small></div>
+        <p>For production agents and dev environments.</p>
+        <ul>
+          <li>Custom vCPU and memory sizes</li>
+          <li>Snapshots, templates, batch fan-out</li>
+          <li>Idle hibernation with wake-on-access</li>
+          <li>SSH, port exposure, usage API</li>
+        </ul>
+        <a class="btn primary" href="#beta">Request beta key</a>
+      </div>
+      <div class="card tier">
+        <h3>Enterprise</h3>
+        <div class="price">Custom</div>
+        <p>For teams that need their own hardware.</p>
+        <ul>
+          <li>Dedicated bare-metal hosts</li>
+          <li>Container images as templates</li>
+          <li>Multi-host gateway and placement</li>
+          <li>Per-tenant keys and usage export</li>
+        </ul>
+        <a class="btn" href="#beta">Talk to us</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="beta">
+  <div class="wrap">
+    <div class="card beta">
+      <div class="label">Private beta</div>
+      <h2>Request a beta API key</h2>
+      <p class="lead" style="margin: 0 auto;">We're onboarding teams in small batches. Leave your email and we'll send an
+        <code>sk_live_</code> key when your slot opens.</p>
+      <form id="waitlist" novalidate>
+        <input type="email" id="email" placeholder="you@company.com" autocomplete="email" maxlength="254" required>
+        <button class="btn primary" type="submit" id="join">Request key</button>
+      </form>
+      <div class="msg" id="msg" role="status"></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>Sandbox — Firecracker microVMs on bare metal</span>
+    <span class="spacer"></span>
+    <a href="/dashboard">Console</a>
+    <a href="#quickstart">SDK</a>
+  </div>
+</footer>
+<div class="toast" id="toast"></div>
+<script src="/assets/landing.js"></script>
+</body>
+</html>

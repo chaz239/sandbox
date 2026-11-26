@@ -26,11 +26,11 @@ var errTenantSandboxNotFound = errors.New("sandbox not found")
 // resolved to its tenant and confined to that tenant's sandboxes on a fixed
 // route allowlist; every other credential falls through to bearerAuth
 // unchanged, except that /admin/ accepts only the client (master) token.
-// The dashboard's static page and script are the only unauthenticated routes.
+// isPublicRoute lists the only unauthenticated routes.
 func (s *Server) tenantAuth(clientCreds, workerCreds *management.Credentials, next http.Handler) http.Handler {
 	privileged := bearerAuth(clientCreds, workerCreds, next)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if isDashboardAsset(r) {
+		if isPublicRoute(r) {
 			next.ServeHTTP(w, r)
 			return
 		}

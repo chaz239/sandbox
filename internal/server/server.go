@@ -137,6 +137,8 @@ type Config struct {
 type Server struct {
 	cfg                Config
 	reg                *registry.Registry
+	publicStats        statsCache
+	waitlistLimiter    rateLimiter
 	machines           sync.Map        // map[string]*vm.Machine
 	vmCtx              context.Context // long-lived; tied to Serve's ctx, NOT request ctx
 	gatewayCredentials *management.Credentials
@@ -587,6 +589,11 @@ func (s *Server) Serve(ctx context.Context) error {
 	mux.HandleFunc("GET /admin/sandboxes", s.handleAdminSandboxes)
 	mux.HandleFunc("GET /dashboard", s.handleDashboard)
 	mux.HandleFunc("GET /dashboard/app.js", s.handleDashboardJS)
+	mux.HandleFunc("GET /admin/waitlist", s.handleAdminWaitlist)
+	mux.HandleFunc("GET /{$}", s.handleLanding)
+	mux.HandleFunc("GET /assets/landing.js", s.handleLandingJS)
+	mux.HandleFunc("GET /public/stats", s.handlePublicStats)
+	mux.HandleFunc("POST /waitlist", s.handleWaitlist)
 	mux.HandleFunc("POST /sandboxes/{id}/hibernate", s.handleHibernate)
 	mux.HandleFunc("POST /sandboxes/{id}/resume", s.handleResume)
 	mux.HandleFunc("PATCH /sandboxes/{id}/public-fields", s.handlePublicFields)

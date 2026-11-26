@@ -16,28 +16,23 @@ var dashboardFS embed.FS
 const dashboardCSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
 	"connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
-func isDashboardAsset(r *http.Request) bool {
-	return (r.Method == http.MethodGet || r.Method == http.MethodHead) &&
-		(r.URL.Path == "/dashboard" || r.URL.Path == "/dashboard/app.js")
-}
-
 func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
-	serveDashboardFile(w, "dashboard/index.html", "text/html; charset=utf-8")
+	serveEmbedded(w, dashboardFS, "dashboard/index.html", "text/html; charset=utf-8", dashboardCSP)
 }
 
 func (s *Server) handleDashboardJS(w http.ResponseWriter, r *http.Request) {
-	serveDashboardFile(w, "dashboard/app.js", "text/javascript; charset=utf-8")
+	serveEmbedded(w, dashboardFS, "dashboard/app.js", "text/javascript; charset=utf-8", dashboardCSP)
 }
 
-func serveDashboardFile(w http.ResponseWriter, name, contentType string) {
-	b, err := dashboardFS.ReadFile(name)
+func serveEmbedded(w http.ResponseWriter, fsys embed.FS, name, contentType, csp string) {
+	b, err := fsys.ReadFile(name)
 	if err != nil {
 		httpError(w, http.StatusInternalServerError, err)
 		return
 	}
 	h := w.Header()
 	h.Set("Content-Type", contentType)
-	h.Set("Content-Security-Policy", dashboardCSP)
+	h.Set("Content-Security-Policy", csp)
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("Referrer-Policy", "no-referrer")
 	h.Set("Cache-Control", "no-store")

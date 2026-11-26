@@ -216,6 +216,19 @@
     fill($('events'), events, 6, 'No events yet.');
   }
 
+  // ---- Waitlist ----
+  let waitlistEmails = [];
+
+  function renderWaitlist(list) {
+    waitlistEmails = list.map((e) => e.email);
+    const rows = list.map((e) => el('tr', {},
+      el('td', { cls: 'mono', text: e.email }),
+      el('td', { cls: 'muted', text: fmtTime(e.created_at) }),
+      el('td', { cls: 'muted', text: e.source || '–' })));
+    fill($('waitlist'), rows, 3, 'No beta requests yet.');
+    $('wl-count').textContent = list.length + (list.length === 1 ? ' request' : ' requests');
+  }
+
   // ---- Quickstart ----
   function snippets() {
     const key = quickstartKey || 'sk_live_your_key_here';
@@ -271,14 +284,16 @@
 
   async function refresh() {
     try {
-      const [keys, sandboxes, usage] = await Promise.all([
+      const [keys, sandboxes, usage, waitlist] = await Promise.all([
         api('GET', '/admin/keys'),
         api('GET', '/admin/sandboxes'),
         api('GET', '/admin/usage'),
+        api('GET', '/admin/waitlist'),
       ]);
       renderKeys(keys || []);
       renderSandboxes(sandboxes || []);
       renderUsage(usage || {});
+      renderWaitlist(waitlist || []);
       $('updated').textContent = 'Updated ' + new Date().toLocaleTimeString();
       return true;
     } catch (e) {
@@ -316,6 +331,10 @@
     quickstartKey = $('newkey-value').textContent;
     renderSnippets();
     toast('Quickstart updated');
+  });
+  $('wl-copy').addEventListener('click', () => {
+    if (!waitlistEmails.length) return toast('No emails to copy');
+    copy(waitlistEmails.join('\n'), waitlistEmails.length + ' emails');
   });
   $('newkey-dismiss').addEventListener('click', () => {
     $('newkey').classList.add('hidden');

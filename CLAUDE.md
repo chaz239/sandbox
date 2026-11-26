@@ -774,8 +774,13 @@ sandbox is destroyed); another tenant's sandbox, and any admin-created one, is 4
 Any other credential falls through to `bearerAuth` unchanged; `/admin/*` accepts only
 the client (master) token. The Unix socket bypasses all of it. `usage_events` is an
 append-only per-tenant action log, separate from the `usage_intervals` billing ledger.
-`GET /dashboard` (+ `/dashboard/app.js`, embedded from `internal/server/dashboard/`) is
-the only unauthenticated route: a static admin page that calls `/admin/*` with the
+`isPublicRoute` (`internal/server/landing.go`) is the complete list of unauthenticated
+routes: the landing page `GET /` (+ `/assets/landing.js`), `GET /public/stats` (p50
+server-side create/fork latency from recent `usage_events`, a `/dev/kvm` check, running
+count; cached 10 s), `POST /waitlist` (SQLite `waitlist`, per-IP fixed-window limit keyed
+on the LAST `X-Forwarded-For` hop since only the local Caddy reaches the listener; read
+via `GET /admin/waitlist`), and the dashboard. `GET /dashboard` (+ `/dashboard/app.js`,
+embedded from `internal/server/dashboard/`) is a static admin page that calls `/admin/*` with the
 master token the operator types in (sessionStorage only; strict CSP, no inline script,
 all data rendered via `textContent`). `GET /admin/sandboxes` is the list plus `tenant_id`.
 - **404 from the gateway means a PROVEN absence; anything indeterminate is 503.**
