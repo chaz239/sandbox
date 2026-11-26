@@ -236,7 +236,12 @@ sudo bash scripts/setup-firecracker.sh      # install firecracker binary
 sudo bash scripts/setup-kernel.sh           # download Firecracker-compatible kernel
 sudo bash scripts/build-devbox-rootfs.sh    # build /opt/fc/devbox-rootfs.ext4 (resumable, ~5 min)
 sudo ./sandbox install-agent             # bake sandboxd into the rootfs (loop-mount, fast)
+sudo bash scripts/setup-xfs-data.sh         # ext4 hosts only: /var/lib/sandbox on a reflink XFS loop image
 ```
+
+`scripts/sandbox.service` runs `serve` under systemd: `RequiresMountsFor=/var/lib/sandbox`
+so it never starts against the bare directory under the XFS mount, and `KillMode=mixed`
+so SIGTERM reaches only serve, which then hibernates its VMs before exiting.
 
 `setup-network.sh` still exists but is no longer required: `serve` runs
 `provisioner.EnsureNetwork()` on every startup, which idempotently creates the

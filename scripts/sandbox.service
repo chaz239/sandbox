@@ -7,6 +7,9 @@
 Description=Firecracker sandbox API server (sandbox serve)
 After=network-online.target
 Wants=network-online.target
+# /var/lib/sandbox is a reflink-enabled XFS loop image (scripts/setup-xfs-data.sh);
+# never start against the bare ext4 directory underneath it.
+RequiresMountsFor=/var/lib/sandbox
 
 [Service]
 Type=simple
