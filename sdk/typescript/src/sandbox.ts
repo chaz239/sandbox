@@ -22,6 +22,8 @@ import type {
   ApiPortMapping,
   ApiSandbox,
   ApiSnapshot,
+  CommandResult,
+  CommandRunOpts,
   HostInfo,
   PortMapping,
   PortExposeOpts,
@@ -585,6 +587,43 @@ export class Sandbox {
   }
 
   /**
+   * Live-forks this sandbox into a new, independent child. The parent is
+   * paused only while its memory, device state and disk are captured, then
+   * keeps running; the child resumes from that instant — running processes,
+   * memory and files included — on its own IP, tap and copy-on-write rootfs.
+   * Writes in either sandbox are invisible to the other afterwards.
+   *
+   * A paused (hibernated) parent is woken first. Resources are not
+   * overridable: the child runs with the parent's vCPUs and memory.
+   *
+   * @param opts Optional `name`, `ttlMs`/`timeoutMs` auto-destroy and
+   *             `idleTimeoutMs`/`hibernateAfterMs` override for the child.
+   * @returns A handle to the child sandbox, already ready to use.
+   * @throws {CapacityError} when the host has no free slot for the child.
+   */
+  async fork(opts: SandboxRestoreOpts = {}): Promise<Sandbox> {
+    const body = bringUpBody(opts);
+    if (opts.name !== undefined) {
+      body.name = opts.name;
+    }
+    const res = await this.client.request(
+      "POST",
+      `/sandboxes/${this.sandboxId}/fork`,
+      {
+        timeoutMs: opts.requestTimeoutMs ?? CREATE_REQUEST_TIMEOUT_MS,
+        ...(Object.keys(body).length > 0 ? { json: body } : {}),
+      },
+    );
+    const raw = (await res.json()) as ApiSandbox;
+    return new Sandbox(this.client, toSandboxInfo(raw));
+  }
+
+  /** Shorthand for {@link Commands.run | `sandbox.commands.run(cmd, opts)`}. */
+  exec(cmd: string, opts?: CommandRunOpts): Promise<CommandResult> {
+    return this.commands.run(cmd, opts);
+  }
+
+  /**
    * Freezes this sandbox to disk immediately (memory snapshot, VM torn down),
    * releasing its slot on the host — the explicit version of what the idle
    * reaper does after the hibernation window. While frozen, `status` reads
@@ -652,5 +691,10 @@ export class Sandbox {
    */
   async terminate(): Promise<void> {
     await this.client.request("DELETE", `/sandboxes/${this.sandboxId}`);
+  }
+
+  /** Same as {@link terminate}. */
+  delete(): Promise<void> {
+    return this.terminate();
   }
 }

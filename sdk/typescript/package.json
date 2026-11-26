@@ -45,6 +45,7 @@
     "example:workspace": "tsx examples/prepared-workspace.ts",
     "example:workspace:reuse": "tsx examples/workspace/reuse.ts",
     "example:fanout": "tsx examples/fanout.ts",
+    "example:fork": "tsx examples/fork.ts",
     "bench:validate": "tsx benchmarks/validate-report.ts",
     "bench": "tsx benchmarks/run-bench.ts",
     "bench:snapshot-source": "tsx benchmarks/snapshot-source-bench.ts",

@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **`sandbox.fork(opts)`.** Live-forks a running sandbox through
+  `POST /sandboxes/{id}/fork` and returns the child `Sandbox`. The parent is
+  paused only for the capture and keeps running; the child gets its own IP,
+  tap and copy-on-write rootfs. Accepts `name`, `ttlMs`/`timeoutMs` and
+  `idleTimeoutMs`/`hibernateAfterMs`. Requires a server with the fork route.
+- **`sandbox.exec(cmd, opts)`** and **`sandbox.delete()`**, shorthands for
+  `sandbox.commands.run` and `sandbox.terminate`.
+- `examples/fork.ts` (`npm run example:fork`): a live create → Node exec →
+  fork → divergence → delete check against a real server.
+
 ## 2.10.0 - 2026-09-13
 
 ### Added

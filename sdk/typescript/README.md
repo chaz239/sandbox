@@ -514,6 +514,31 @@ Multi-host works transparently: when `SANDBOX_API_URL` points at a gateway
 `deleteSnapshot` are forwarded to the snapshot's owning host (or, with GCS
 durability configured, to any live host if the owner is gone).
 
+### Live fork
+
+`fork()` is snapshot + clone in one call, without keeping a snapshot around:
+the parent is paused only while its memory and disk are captured and then
+keeps running, and the child resumes from that instant on its own IP and
+copy-on-write disk. Running processes come along; later writes never cross
+over in either direction.
+
+```ts
+const parent = await Sandbox.create()
+await parent.exec('node -e "require(\'fs\').writeFileSync(\'/tmp/state\', \'warm\')"')
+
+const child = await parent.fork({ name: 'experiment', ttlMs: 600_000 })
+await child.exec('cat /tmp/state')      // "warm"
+await child.exec('rm -rf /tmp/state')   // the parent's copy is untouched
+
+await child.delete()
+await parent.delete()
+```
+
+`exec(cmd, opts)` and `delete()` are shorthands for `commands.run` and
+`terminate`. The pause scales with guest memory and with how fast the host can
+copy the rootfs (near-instant on a reflink-capable filesystem such as XFS).
+`examples/fork.ts` (`npm run example:fork`) is a runnable end-to-end check.
+
 ### SSH into a sandbox
 
 SSH is a CLI capability. SDK and web applications should display the provided

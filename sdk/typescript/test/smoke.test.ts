@@ -22,6 +22,7 @@ const SANDBOX_ID = '0f5e3a1c-1111-2222-3333-444455556666'
 const SNAPSHOT_ID = '7b2c9d4e-aaaa-bbbb-cccc-ddddeeeeffff'
 const GOLDEN_SNAPSHOT_ID = '1a1a1a1a-golden-0000-0000-000000000000'
 const RESTORED_ID = 'c0ffee00-5555-6666-7777-888899990000'
+const FORKED_ID = 'f02cf02c-9999-8888-7777-666655554444'
 
 // The server always reports effective resources: the template defaults
 // (2 vCPUs / 1024 MiB here) unless the create carried an override.
@@ -77,6 +78,7 @@ let lastTimeoutBody: Record<string, unknown> | undefined
 let lastSnapshotBody: Record<string, unknown> | undefined
 let lastRestoreBody: Record<string, unknown> | undefined
 let lastFanoutBody: Record<string, unknown> | undefined
+let lastForkBody: Record<string, unknown> | undefined
 let snapshotTaken = false
 let snapshotName: string | undefined
 /**
@@ -300,6 +302,21 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse): Prom
     const body = JSON.parse((await readBody(req)).toString()) as Record<string, unknown>
     snapshotName = typeof body.name === 'string' && body.name !== '' ? body.name : undefined
     sendJson(res, 200, currentSnapshotRecord())
+    return
+  }
+
+  if (req.method === 'POST' && path === `/sandboxes/${SANDBOX_ID}/fork`) {
+    if (!sandboxAlive) {
+      sendJson(res, 404, { error: 'sandbox not found' })
+      return
+    }
+    const raw = (await readBody(req)).toString()
+    lastForkBody = raw ? (JSON.parse(raw) as Record<string, unknown>) : undefined
+    const record = { ...currentSandboxRecord(), id: FORKED_ID, guest_ip: '172.16.0.11', tap_device: 'fc1' }
+    delete (record as Record<string, unknown>).base_snapshot_id
+    delete (record as Record<string, unknown>).name
+    if (typeof lastForkBody?.name === 'string') (record as Record<string, unknown>).name = lastForkBody.name
+    sendJson(res, 201, record)
     return
   }
 
@@ -1024,6 +1041,23 @@ test('snapshot of a sandbox that is not running throws ConflictError', async () 
       return true
     }
   )
+})
+
+test('fork returns a child handle and forwards name + lifecycle options', async () => {
+  const parent = await Sandbox.create(opts())
+  const child = await parent.fork({ name: 'child', ttlMs: 300_000, idleTimeoutMs: -1 })
+  assert.deepEqual(lastForkBody, { name: 'child', timeout_sec: 300, hibernate_after_sec: -1 })
+  assert.equal(child.sandboxId, FORKED_ID)
+  assert.equal(child.info.name, 'child')
+  assert.equal(child.info.guestIp, '172.16.0.11')
+
+  await parent.fork()
+  assert.equal(lastForkBody, undefined) // no options → no body
+
+  const result = await parent.exec('echo hello')
+  assert.equal(result.exitCode, 0)
+  await parent.delete()
+  await assert.rejects(() => parent.fork(), (err: unknown) => err instanceof NotFoundError)
 })
 
 test('restore sends timeout_sec + hibernate_after_sec and reports the snapshot resources', async () => {
