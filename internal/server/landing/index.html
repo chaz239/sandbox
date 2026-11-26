@@ -4,8 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="Bare-metal Firecracker microVMs with sub-second live forking. Hardware KVM isolation and full memory + disk state cloning.">
-<title>Sandbox — Bare-Metal Firecracker MicroVMs</title>
+<meta name="description" content="Skyet: bare-metal Firecracker microVMs with sub-second live forking. Hardware KVM isolation and full memory + disk state cloning.">
+<title>Skyet — Bare-Metal Firecracker MicroVMs</title>
+<link rel="canonical" href="https://skyet.dev/">
+<meta property="og:title" content="Skyet — Bare-Metal Firecracker MicroVMs with Sub-Second Live Forking">
+<meta property="og:url" content="https://skyet.dev/">
+<meta property="og:type" content="website">
 <style>
   :root {
     --bg: #07080a; --bg-2: #0c0e12; --panel: #101318; --border: #1c2129; --border-2: #262d38;
@@ -93,6 +97,8 @@
     text-align: right; margin-right: 18px; user-select: none; }
   .tk-k { color: #c792ea; } .tk-s { color: var(--accent); } .tk-f { color: var(--blue); } .tk-c { color: var(--dim); }
   .copy { padding: 4px 10px; font-size: 12px; }
+  .code .env { padding: 10px 20px; border-top: 1px solid var(--border); color: var(--muted);
+    font: 12.5px var(--mono); overflow-x: auto; white-space: nowrap; }
 
   .tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
   .tier { display: flex; flex-direction: column; }
@@ -134,7 +140,7 @@
 <body>
 <nav>
   <div class="wrap">
-    <a class="logo" href="/"><span class="mark"></span>Sandbox</a>
+    <a class="logo" href="/"><span class="mark"></span>Skyet</a>
     <div class="links">
       <a href="#benchmarks">Benchmarks</a>
       <a href="#quickstart">Quickstart</a>
@@ -209,6 +215,7 @@
       <div class="bar"><i></i><i></i><i></i><span>quickstart.ts</span><span class="spacer"></span>
         <button class="btn copy" id="copy" type="button">Copy</button></div>
 <pre id="snippet"><span class="l"><span class="tk-k">import</span> { Sandbox } <span class="tk-k">from</span> <span class="tk-s">'sandbox'</span></span><span class="l"><span class="tk-k">const</span> sandbox = <span class="tk-k">await</span> Sandbox.<span class="tk-f">create</span>()</span><span class="l"><span class="tk-k">await</span> sandbox.<span class="tk-f">exec</span>(<span class="tk-s">'echo hello &gt; /tmp/state'</span>)</span><span class="l"><span class="tk-k">const</span> fork = <span class="tk-k">await</span> sandbox.<span class="tk-f">fork</span>()</span><span class="l">console.<span class="tk-f">log</span>((<span class="tk-k">await</span> fork.<span class="tk-f">exec</span>(<span class="tk-s">'cat /tmp/state'</span>)).stdout)</span><span class="l"><span class="tk-k">await</span> Promise.<span class="tk-f">all</span>([fork.<span class="tk-f">delete</span>(), sandbox.<span class="tk-f">delete</span>()])</span></pre>
+      <div class="env"><span class="tk-c">$</span> export SANDBOX_API_URL=https://skyet.dev SANDBOX_API_KEY=sk_live_…</div>
     </div>
   </div>
 </section>
@@ -277,7 +284,7 @@
 
 <footer>
   <div class="wrap">
-    <span>Sandbox — Firecracker microVMs on bare metal</span>
+    <span>Skyet — Firecracker microVMs on bare metal · skyet.dev</span>
     <span class="spacer"></span>
     <a href="/dashboard">Console</a>
     <a href="#quickstart">SDK</a>

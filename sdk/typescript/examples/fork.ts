@@ -9,7 +9,8 @@
  * The API key comes from SANDBOX_API_KEY, else from the server's token file
  * (SANDBOX_API_KEY_FILE, default /etc/sandbox/api-token — readable by root).
  *
- * Run with: SANDBOX_API_URL=https://<api-host> npm run example:fork
+ * Run with: npm run example:fork (targets https://skyet.dev; set
+ * SANDBOX_API_URL to point it at another server)
  */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -19,6 +20,7 @@ import { Sandbox } from '../src/index.js'
 import { runExample, step } from './shared.js'
 
 const TTL_MS = 300_000 // safety net: both sandboxes auto-destroy in 5 min
+const DEFAULT_API_URL = 'https://skyet.dev'
 
 function apiKey(): string {
   if (process.env.SANDBOX_API_KEY) return process.env.SANDBOX_API_KEY
@@ -37,7 +39,7 @@ async function expectGone(sandboxId: string, apiKey: string): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  if (!process.env.SANDBOX_API_URL) throw new Error('set SANDBOX_API_URL, e.g. https://<api-host>')
+  process.env.SANDBOX_API_URL ||= DEFAULT_API_URL
   const key = apiKey()
   const opts = { apiKey: key, ttlMs: TTL_MS }
 

@@ -12,7 +12,10 @@
 - **`sandbox.exec(cmd, opts)`** and **`sandbox.delete()`**, shorthands for
   `sandbox.commands.run` and `sandbox.terminate`.
 - `examples/fork.ts` (`npm run example:fork`): a live create → Node exec →
-  fork → divergence → delete check against a real server.
+  fork → divergence → delete check against a real server; defaults to the
+  hosted [Skyet](https://skyet.dev) API.
+- README: Skyet hosted quickstart (`SANDBOX_API_URL=https://skyet.dev`). The
+  client itself still requires an explicit URL.
 
 ## 2.10.0 - 2026-09-13
 

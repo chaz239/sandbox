@@ -1,0 +1,30 @@
+# Public HTTPS front for Skyet (the sandbox server). TLS is automatic (Let's
+# Encrypt); authentication is enforced by `sandbox serve` itself (bearer token
+# from /etc/sandbox/api-token), which listens on loopback only.
+
+(sandbox_api) {
+	reverse_proxy 127.0.0.1:8080 {
+		flush_interval -1
+		transport http {
+			read_timeout 0
+			write_timeout 0
+		}
+	}
+	log {
+		output file /var/log/caddy/sandbox-api.log
+		format json
+	}
+}
+
+skyet.dev {
+	import sandbox_api
+}
+
+www.skyet.dev {
+	redir https://skyet.dev{uri} permanent
+}
+
+# Fallback hostnames that need no DNS of our own.
+206.223.239.43.sslip.io, 206.223.239.43.nip.io {
+	import sandbox_api
+}

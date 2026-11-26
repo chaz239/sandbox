@@ -2,7 +2,7 @@
 
 (() => {
   const TOKEN_KEY = 'sandbox.dashboard.token';
-  const ORIGIN = window.location.origin;
+  const PUBLIC_URL = 'https://skyet.dev';
   const SDK_URL = 'https://github.com/ayush6624/sandbox/releases/download/sdk-v2.10.0/sandbox-2.10.0.tgz';
   const $ = (id) => document.getElementById(id);
 
@@ -234,7 +234,7 @@
     const key = quickstartKey || 'sk_live_your_key_here';
     return [
       ['Install', 'npm install ' + SDK_URL],
-      ['Environment', 'export SANDBOX_API_URL=' + ORIGIN + '\nexport SANDBOX_API_KEY=' + key],
+      ['Environment', 'export SANDBOX_API_URL=' + PUBLIC_URL + '\nexport SANDBOX_API_KEY=' + key],
       ['Create, run, delete', [
         "import { Sandbox } from 'sandbox'",
         '',
@@ -256,7 +256,7 @@
         'await parent.delete()',
       ].join('\n')],
       ['curl', [
-        'curl -sS -X POST ' + ORIGIN + '/sandboxes \\',
+        'curl -sS -X POST ' + PUBLIC_URL + '/sandboxes \\',
         '  -H "Authorization: Bearer $SANDBOX_API_KEY"',
       ].join('\n')],
     ];
@@ -321,7 +321,7 @@
     await refresh();
   }
 
-  $('host').textContent = ORIGIN;
+  $('host').textContent = window.location.origin;
   $('login').addEventListener('submit', login);
   $('create-key').addEventListener('submit', createKey);
   $('refresh').addEventListener('click', refresh);

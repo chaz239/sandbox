@@ -38,6 +38,31 @@ export SANDBOX_API_URL=http://<control-tailnet-ip>:9090
 export SANDBOX_API_KEY=<your-key>
 ```
 
+### Hosted: Skyet
+
+[Skyet](https://skyet.dev) runs this API on bare metal. Point the SDK at it with
+a tenant key (`sk_live_…`, requested from the landing page and issued from the
+console at <https://skyet.dev/dashboard>):
+
+```bash
+export SANDBOX_API_URL=https://skyet.dev
+export SANDBOX_API_KEY=sk_live_...
+```
+
+```ts
+import { Sandbox } from 'sandbox'
+
+const sandbox = await Sandbox.create()
+await sandbox.exec('echo hello > /tmp/state')
+const fork = await sandbox.fork()
+console.log((await fork.exec('cat /tmp/state')).stdout) // "hello"
+await Promise.all([fork.delete(), sandbox.delete()])
+```
+
+`SANDBOX_API_URL` has no built-in default on purpose: the key is sent to
+whatever URL is configured, so a missing variable is an error rather than a
+silent fallback to a public host.
+
 Fleet operators additionally use `SANDBOX_CONTROL_KEY` (and optionally
 `SANDBOX_CONTROL_URL`) for [`FleetClient`](#fleet-capacity-operator-api). That
 credential is a different trust domain from `SANDBOX_API_KEY` and is never read
@@ -537,7 +562,8 @@ await parent.delete()
 `exec(cmd, opts)` and `delete()` are shorthands for `commands.run` and
 `terminate`. The pause scales with guest memory and with how fast the host can
 copy the rootfs (near-instant on a reflink-capable filesystem such as XFS).
-`examples/fork.ts` (`npm run example:fork`) is a runnable end-to-end check.
+`examples/fork.ts` (`npm run example:fork`) is a runnable end-to-end check;
+it targets `https://skyet.dev` unless `SANDBOX_API_URL` says otherwise.
 
 ### SSH into a sandbox
 
