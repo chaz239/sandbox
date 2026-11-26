@@ -751,6 +751,16 @@ those flags. `sshOptions` is the single source for the set; a test asserts the
 wrapper and generated stanza can't drift. The gateway's WebSocket upgrade
 proxy uses tenant auth externally and replaces it with the owning worker
 credential; clients never receive that credential.
+- **Tenant API keys are a TCP-listener layer in front of `bearerAuth`**
+(`internal/server/tenants.go`, `internal/registry/tenants.go`). `Bearer sk_live_…`
+resolves by SHA-256 through `api_keys` (plaintext returned once by `POST /admin/keys`)
+and is confined to an allowlist: create/list, get/delete, exec(+stream), fork,
+files, dir, shell — everything else 403. Ownership is `sandboxes.tenant_id`, stamped
+from the buffered create/fork response BEFORE the client sees the id (an unstampable
+sandbox is destroyed); another tenant's sandbox, and any admin-created one, is 404.
+Any other credential falls through to `bearerAuth` unchanged; `/admin/*` accepts only
+the client (master) token. The Unix socket bypasses all of it. `usage_events` is an
+append-only per-tenant action log, separate from the `usage_intervals` billing ledger.
 - **404 from the gateway means a PROVEN absence; anything indeterminate is 503.**
 An id the gateway cannot resolve is not the same as an id that does not exist:
 answering 404 when a host is merely throttled, at capacity, or mid-adopt tells

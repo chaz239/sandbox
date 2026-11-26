@@ -422,6 +422,10 @@ func Open(dbPath string, pools Pools) (*Registry, error) {
 		_ = db.Close()
 		return nil, err
 	}
+	if err := r.migrateTenants(); err != nil {
+		_ = db.Close()
+		return nil, err
+	}
 
 	// Second handle, READ-ONLY, with real concurrency. The data plane reads the
 	// registry on every unit of traffic: each accepted forwarded-port

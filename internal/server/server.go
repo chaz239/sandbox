@@ -580,6 +580,10 @@ func (s *Server) Serve(ctx context.Context) error {
 	mux.HandleFunc("GET /sandboxes/{id}/shell", s.handleShellProxy())
 	mux.HandleFunc("POST /sandboxes/{id}/snapshot", s.handleSnapshot)
 	mux.HandleFunc("POST /sandboxes/{id}/fork", s.handleFork)
+	mux.HandleFunc("POST /admin/keys", s.handleAdminCreateKey)
+	mux.HandleFunc("GET /admin/keys", s.handleAdminListKeys)
+	mux.HandleFunc("DELETE /admin/keys/{id}", s.handleAdminRevokeKey)
+	mux.HandleFunc("GET /admin/usage", s.handleAdminUsage)
 	mux.HandleFunc("POST /sandboxes/{id}/hibernate", s.handleHibernate)
 	mux.HandleFunc("POST /sandboxes/{id}/resume", s.handleResume)
 	mux.HandleFunc("PATCH /sandboxes/{id}/public-fields", s.handlePublicFields)
@@ -675,7 +679,7 @@ func (s *Server) Serve(ctx context.Context) error {
 			tcpLn = tls.NewListener(tcpLn, tlsConfig)
 		}
 		tcpSrv := &http.Server{
-			Handler:   httpapi.Middleware(bearerAuth(clientCreds, workerCreds, s.handoffShutdownHandler(mux))),
+			Handler:   httpapi.Middleware(s.tenantAuth(clientCreds, workerCreds, s.handoffShutdownHandler(mux))),
 			TLSConfig: tlsConfig,
 		}
 		servers = append(servers, tcpSrv)
