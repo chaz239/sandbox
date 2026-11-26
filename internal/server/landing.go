@@ -16,7 +16,7 @@ import (
 	"github.com/ayush6624/sandbox/internal/registry"
 )
 
-//go:embed landing/index.html landing/landing.js landing/favicon.svg
+//go:embed landing/index.html landing/landing.js landing/favicon.svg landing/og-image.png
 var landingFS embed.FS
 
 const landingCSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
@@ -28,7 +28,7 @@ const landingCSP = "default-src 'none'; script-src 'self'; style-src 'self' 'uns
 func isPublicRoute(r *http.Request) bool {
 	get := r.Method == http.MethodGet || r.Method == http.MethodHead
 	switch r.URL.Path {
-	case "/", "/assets/landing.js", "/favicon.svg", "/public/stats", "/dashboard", "/dashboard/app.js":
+	case "/", "/assets/landing.js", "/favicon.svg", "/og-image.png", "/public/stats", "/dashboard", "/dashboard/app.js":
 		return get
 	case "/waitlist":
 		return r.Method == http.MethodPost
@@ -43,13 +43,23 @@ func (s *Server) handleLanding(w http.ResponseWriter, r *http.Request) {
 // handleFavicon serves the logo mark; it is also the wordmark image in the
 // landing page and dashboard headers.
 func (s *Server) handleFavicon(w http.ResponseWriter, r *http.Request) {
-	b, err := landingFS.ReadFile("landing/favicon.svg")
+	serveLandingImage(w, "landing/favicon.svg", "image/svg+xml")
+}
+
+// handleOGImage serves the social preview card. It is rendered from
+// landing/og-card.html, so the benchmark figures in it are static.
+func (s *Server) handleOGImage(w http.ResponseWriter, r *http.Request) {
+	serveLandingImage(w, "landing/og-image.png", "image/png")
+}
+
+func serveLandingImage(w http.ResponseWriter, name, contentType string) {
+	b, err := landingFS.ReadFile(name)
 	if err != nil {
 		httpError(w, http.StatusInternalServerError, err)
 		return
 	}
 	h := w.Header()
-	h.Set("Content-Type", "image/svg+xml")
+	h.Set("Content-Type", contentType)
 	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'")
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("Cache-Control", "public, max-age=86400")

@@ -1,0 +1,51 @@
+<!doctype html>
+<!-- Source for og-image.png (1200x630). Not served: render it with a headless
+     browser at a 1200x630 viewport and commit the PNG next to this file. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    position: relative; background: #07080a; color: #eef1f5;
+    font-family: "Liberation Sans", "Helvetica Neue", Arial, sans-serif;
+  }
+  .grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse 80% 90% at 30% 40%, #000 30%, transparent 80%);
+  }
+  .glow-a { position: absolute; width: 760px; height: 760px; left: -220px; top: -330px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(16,185,129,.30), transparent 65%); }
+  .glow-b { position: absolute; width: 700px; height: 700px; right: -260px; bottom: -380px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(6,182,212,.22), transparent 65%); }
+  .card { position: absolute; inset: 0; padding: 72px 84px; display: flex; flex-direction: column; }
+  .brand { display: flex; align-items: center; gap: 20px; font-size: 44px; font-weight: 700; letter-spacing: -.5px; }
+  .brand img { width: 68px; height: 68px; filter: drop-shadow(0 8px 26px rgba(16,185,129,.35)); }
+  h1 { margin: auto 0 0; font-size: 66px; line-height: 1.08; font-weight: 700; letter-spacing: -1.6px; max-width: 1000px; }
+  h1 .hl { background: linear-gradient(90deg, #7cf2b5, #22d3ee); -webkit-background-clip: text;
+    background-clip: text; color: transparent; }
+  .stats { margin-top: 38px; display: inline-flex; align-self: flex-start; align-items: center; gap: 18px;
+    padding: 16px 26px; border-radius: 14px; border: 1px solid #262d38; background: rgba(16,19,24,.85);
+    font: 28px "DejaVu Sans Mono", monospace; color: #8a94a3; }
+  .stats b { color: #7cf2b5; font-weight: 700; }
+  .stats .sep { color: #3a4350; }
+  .url { position: absolute; right: 84px; top: 92px; font: 24px "DejaVu Sans Mono", monospace; color: #5d6673; }
+</style>
+</head>
+<body>
+  <div class="grid"></div>
+  <div class="glow-a"></div>
+  <div class="glow-b"></div>
+  <div class="card">
+    <div class="brand"><img src="favicon.svg" alt="">Skyet</div>
+    <div class="url">skyet.dev</div>
+    <h1>Bare-Metal Firecracker MicroVMs with <span class="hl">Sub-Second Live Forking</span></h1>
+    <div class="stats"><span><b>67ms</b> create</span><span class="sep">·</span><span><b>334ms</b> fork</span><span class="sep">·</span><span><b>/dev/kvm</b> isolation</span></div>
+  </div>
+</body>
+</html>
