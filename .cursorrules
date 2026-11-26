@@ -1,0 +1,29 @@
+# Cursor rules for this repo
+
+This is a real, self-hosted Firecracker microVM sandbox engine written in Go:
+`sandbox` (cmd/sandbox: serve, gateway, CLI), the in-guest agent `sandboxd`
+(cmd/sandboxd), `sandbox-edge` (services/sandbox-edge), golden-snapshot hot
+creates, br-fc TAP networking, and gateway multi-host routing. See CLAUDE.md
+for the architecture.
+
+## 1. No mock, simulated, or demo virtualization modes
+
+- NEVER add a mock, simulated, fake, dry-run, or "demo" virtualization mode,
+  backend, flag, or config option. Every feature must build directly on the
+  existing Go Firecracker codebase (internal/vm, internal/server,
+  internal/provisioner, internal/registry, internal/gateway, cmd/sandboxd).
+- Do not stub out Firecracker, the jailer, TAP/bridge networking, snapshots,
+  or the guest agent to make a feature "work" without a real VM.
+- The existing `//go:build !linux` stub (internal/vm/machine_stub.go, which
+  returns ErrLinuxOnly) exists only so the code compiles on macOS. It is not a
+  runtime mode. Do not extend it into one.
+
+## 2. Compile with make build-linux and verify on the real host
+
+- Always compile changes with `make build-linux`, which builds bin/sandbox,
+  bin/sandboxd, and bin/sandbox-edge for linux with CGO_ENABLED=0.
+- Verify behavior on the real bare-metal Firecracker host, not just with
+  unit tests or local builds. Use `make sync` / `make remote-*`, or
+  `sudo ./sandbox serve` + `sudo ./sandbox doctor` on the host itself.
+- Fleet deploys go through `make fleet-rollout` (see CLAUDE.md). Never hand-run
+  the individual steps, and never deploy from a laptop.
